@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>零入站端口的家庭自建服务网络架构蓝图</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
+      --radius: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #111827;
+        --surface-alt: #1e293b;
+        --border: #263244;
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --accent: #60a5fa;
+        --accent-soft: #172554;
+        --accent-border: #1e40af;
+        --green: #34d399;
+        --green-soft: #064e3b;
+        --amber: #fbbf24;
+        --amber-soft: #451a03;
+        --purple: #a78bfa;
+        --purple-soft: #2e1065;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 36px 20px 72px;
+    }
+
+    header.hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 32px 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .badge.green {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: transparent;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 3.6vw, 32px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0 0 22px;
+      color: var(--text-muted);
+      font-size: 15.5px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .toast {
+      font-size: 13px;
+      color: var(--green);
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h3 {
+      margin: 20px 0 8px;
+      font-size: 16px;
+    }
+
+    p { margin: 0 0 12px; color: var(--text-muted); }
+    ul { margin: 8px 0 14px; padding-left: 20px; color: var(--text-muted); }
+    li { margin-bottom: 6px; }
+    strong { color: var(--text); }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--surface-alt);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--text);
+    }
+
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .pillar {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .pillar h3 { margin-top: 0; font-size: 15px; }
+    .pillar p { margin: 0; font-size: 14px; }
+
+    .diagram-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .diagram-wrap svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+      min-width: 720px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    td { color: var(--text-muted); }
+
+    .stars { color: #f59e0b; white-space: nowrap; letter-spacing: 1px; }
+
+    .note {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .spec-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      background: var(--surface-alt);
+    }
+
+    .spec-box h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .spec-box ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
+
+    .checklist {
+      list-style: none;
+      padding-left: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .checklist li {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      margin: 0;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 28px;
+    }
+
+    @media (max-width: 640px) {
+      header.hero, section.card { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="badge-row">
+        <span class="badge">零入站端口</span>
+        <span class="badge">控制面 / 媒体面分离</span>
+        <span class="badge green">已脱敏 · 适合分享与 AI Agent 参考</span>
+      </div>
+      <h1>零入站端口的家庭自建服务网络架构蓝图</h1>
+      <p class="subtitle">
+        无需公网 IPv4、无需路由器端口映射、不暴露家庭 NAS。通过 Cloudflare Tunnel 处理网页与信令，通过 WebRTC 加密直连传输家庭影院实时转码视频流，并在宿主机内实施双进程与双层沙盒隔离。
+      </p>
+      <div class="actions">
+        <button class="btn primary" id="copyBtn" type="button">📋 一键复制给 AI Agent（Markdown 蓝图）</button>
+        <a class="btn" href="./blueprint.md" target="_blank" rel="noopener">📄 查看原始 blueprint.md</a>
+        <span class="toast" id="toast">已复制到剪贴板，可直接发给 Agent</span>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>1. 核心设计思路</h2>
+      <div class="pillars">
+        <div class="pillar">
+          <h3>控制面与媒体面分离</h3>
+          <p>网页、登录与信令走 <strong>Cloudflare Tunnel</strong>；大流量视频流不走 HTTP 隧道，握手后改由 <strong>WebRTC</strong> 点对点加密传输。</p>
+        </div>
+        <div class="pillar">
+          <h3>家庭网络零端口暴露</h3>
+          <p>路由器不开任何入站映射或 DMZ；Web 服务仅监听 <code>127.0.0.1</code>，家庭 NAS 仅限局域网内由主机按授权读取。</p>
+        </div>
+        <div class="pillar">
+          <h3>宿主机双进程纵深隔离</h3>
+          <p>对外 Web 子进程运行在 OS 沙盒 + 只读白名单中，碰不到账号库和 NAS 凭据；所有鉴权与调度由外层协调进程经 IPC 控制。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. 网络拓扑架构图</h2>
+      <p>以下矢量图已移除所有个人域名、内网 IP、具体端口号和脚本名称，无任何外链依赖：</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 880 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="家庭自建服务网络架构图">
+          <defs>
+            <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+            </marker>
+            <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+            </marker>
+            <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+            </marker>
+          </defs>
+
+          <!-- User Node -->
+          <rect x="280" y="14" width="320" height="48" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+          <text x="440" y="36" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">外网设备（手机 / 电脑浏览器）</text>
+          <text x="440" y="53" text-anchor="middle" font-size="11.5" fill="#475569">免装 App，直接通过标准浏览器访问</text>
+
+          <!-- Cloudflare Zone -->
+          <rect x="30" y="96" width="820" height="86" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="6 4"/>
+          <text x="48" y="116" font-size="12" font-weight="700" fill="#b45309">Cloudflare 云端</text>
+
+          <rect x="70" y="126" width="320" height="44" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+          <text x="230" y="146" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Cloudflare Edge（DNS / HTTPS 入口）</text>
+          <text x="230" y="162" text-anchor="middle" font-size="11" fill="#64748b">承载网页、登录、API 与 WebRTC 信令</text>
+
+          <rect x="490" y="126" width="320" height="44" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+          <text x="650" y="146" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Cloudflare STUN / 可选 TURN 中继</text>
+          <text x="650" y="162" text-anchor="middle" font-size="11" fill="#64748b">协助地址发现；直连不通时提供加密中继</text>
+
+          <!-- Home LAN Zone -->
+          <rect x="30" y="220" width="820" height="324" rx="12" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+          <text x="48" y="242" font-size="12.5" font-weight="700" fill="#047857">家庭局域网（路由器零端口映射，不暴露公网入站端口）</text>
+
+          <!-- Host Sub-zone -->
+          <rect x="52" y="256" width="776" height="202" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+          <text x="68" y="276" font-size="12" font-weight="700" fill="#334155">家庭主机（常驻守护进程托管）</text>
+
+          <!-- Tunnel -->
+          <rect x="72" y="290" width="220" height="54" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.4"/>
+          <text x="182" y="313" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">cloudflared 隧道进程</text>
+          <text x="182" y="331" text-anchor="middle" font-size="11" fill="#475569">主动 HTTP/2 外连云端</text>
+
+          <!-- Web Worker -->
+          <rect x="72" y="382" width="220" height="58" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.4"/>
+          <text x="182" y="405" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">受限 Web 子进程</text>
+          <text x="182" y="422" text-anchor="middle" font-size="10.8" fill="#475569">仅监听 127.0.0.1 + 双重沙盒</text>
+          <text x="182" y="435" text-anchor="middle" font-size="10.5" fill="#6d28d9">禁写盘 · 禁外连 · 只读白名单</text>
+
+          <!-- Coordinator -->
+          <rect x="334" y="382" width="212" height="58" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.4"/>
+          <text x="440" y="405" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">协调与鉴权进程</text>
+          <text x="440" y="422" text-anchor="middle" font-size="10.8" fill="#475569">账号库 / 权限复核 / 播放调度</text>
+          <text x="440" y="435" text-anchor="middle" font-size="10.5" fill="#64748b">不监听 HTTP，仅收受控 IPC</text>
+
+          <!-- RTC + Transcoder -->
+          <rect x="588" y="290" width="220" height="58" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="698" y="313" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">WebRTC 与实时转码进程</text>
+          <text x="698" y="330" text-anchor="middle" font-size="10.8" fill="#475569">沙盒化 FFmpeg（H.264/AAC）</text>
+          <text x="698" y="343" text-anchor="middle" font-size="10.5" fill="#047857">DataChannel 分片推流</text>
+
+          <!-- Local Reader -->
+          <rect x="588" y="382" width="220" height="58" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.4"/>
+          <text x="698" y="405" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">本地只读代理模块</text>
+          <text x="698" y="422" text-anchor="middle" font-size="10.8" fill="#475569">仅限本机回环向转码器喂流</text>
+          <text x="698" y="435" text-anchor="middle" font-size="10.5" fill="#64748b">逐片授权校验</text>
+
+          <!-- NAS -->
+          <rect x="530" y="478" width="298" height="50" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="679" y="500" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">家庭 NAS（仅内网访问，无公网端口）</text>
+          <text x="679" y="518" text-anchor="middle" font-size="11" fill="#475569">外网设备不可直接触达，仅主机按授权读片</text>
+
+          <!-- Connections -->
+          <!-- 1. User -> Edge -->
+          <path d="M 350 62 L 230 124" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrowBlue)"/>
+          <text x="200" y="88" font-size="11.5" font-weight="600" fill="#1d4ed8">1. HTTPS 网页 / 登录 / 信令</text>
+
+          <!-- 2. Edge <-> Tunnel -->
+          <path d="M 182 170 L 182 288" stroke="#2563eb" stroke-width="2.2" fill="none" marker-start="url(#arrowBlue)" marker-end="url(#arrowBlue)"/>
+          <rect x="64" y="191" width="236" height="20" rx="4" fill="#eff6ff"/>
+          <text x="182" y="205" text-anchor="middle" font-size="11" font-weight="600" fill="#1d4ed8">2. 反向加密隧道（零家庭入站端口）</text>
+
+          <!-- 3. Tunnel -> Web -->
+          <path d="M 182 344 L 182 380" stroke="#2563eb" stroke-width="1.8" fill="none" marker-end="url(#arrowBlue)"/>
+          <text x="192" y="366" font-size="10.5" fill="#1d4ed8">3. 本地回源 HTTPS</text>
+
+          <!-- Web <-> Coord -->
+          <path d="M 294 411 L 332 411" stroke="#64748b" stroke-width="1.8" fill="none" marker-start="url(#arrowSlate)" marker-end="url(#arrowSlate)"/>
+          <text x="313" y="403" text-anchor="middle" font-size="10" fill="#475569">IPC</text>
+
+          <!-- Coord -> RTC -->
+          <path d="M 440 382 L 440 319 L 586 319" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrowSlate)"/>
+          <text x="513" y="311" text-anchor="middle" font-size="10.5" fill="#475569">鉴权通过拉起播放</text>
+
+          <!-- RTC <-> Reader -->
+          <path d="M 698 350 L 698 380" stroke="#64748b" stroke-width="1.6" fill="none" marker-start="url(#arrowSlate)" marker-end="url(#arrowSlate)"/>
+          <text x="708" y="369" font-size="10.5" fill="#475569">本机回环读流</text>
+
+          <!-- Reader -> NAS -->
+          <path d="M 698 440 L 698 476" stroke="#0f766e" stroke-width="1.8" fill="none" marker-end="url(#arrowGreen)"/>
+          <text x="708" y="465" font-size="10.5" fill="#0f766e">内网只读原片</text>
+
+          <!-- 4. User <-> RTC (WebRTC Direct / TURN) -->
+          <path d="M 555 62 C 620 82, 835 90, 835 208 C 835 280, 825 312, 810 318" stroke="#059669" stroke-width="2.2" stroke-dasharray="6 4" fill="none" marker-start="url(#arrowGreen)" marker-end="url(#arrowGreen)"/>
+          <rect x="592" y="191" width="234" height="20" rx="4" fill="#ecfdf5"/>
+          <text x="709" y="205" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">4. 视频流：WebRTC 加密直连 / TURN</text>
+
+          <!-- STUN helper lines -->
+          <path d="M 510 62 L 620 124" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="3 3" fill="none"/>
+          <path d="M 670 170 L 698 288" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="3 3" fill="none"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. 常见外网访问方案横向对比</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>方案</th>
+              <th>核心原理</th>
+              <th>免装 App</th>
+              <th>国内延迟</th>
+              <th>安全评级</th>
+              <th>核心权衡</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Cloudflare Tunnel（基准方案）</strong></td>
+              <td>主机主动 <code>http2</code> 外连边缘节点</td>
+              <td>是</td>
+              <td>较高（免费版通常绕美西）</td>
+              <td class="stars">★★★★☆</td>
+              <td>零入站端口、隐藏家庭 IP、免费抗扫描与 DDoS；免装 App 场景下的安全最优解。</td>
+            </tr>
+            <tr>
+              <td><strong>异地组网（Tailscale / WireGuard / EasyTier）</strong></td>
+              <td>设备加入虚拟专网，国内 P2P 打洞直连</td>
+              <td>否</td>
+              <td>极低（国内直连）</td>
+              <td class="stars">★★★★★</td>
+              <td>公网完全隐身、端到端加密；需给访客装 App 并严格配 ACL 限死单端口。</td>
+            </tr>
+            <tr>
+              <td><strong>国内 / 香港云服务器 + FRP</strong></td>
+              <td>主机 <code>frpc</code> 主动外连公网轻量服务器</td>
+              <td>是</td>
+              <td>低</td>
+              <td class="stars">★★★☆☆</td>
+              <td>隐藏家庭 IP、兼容 IPv4/IPv6；需自费与运维（国内 80/443 需备案），抗 DDoS 弱；建议开启 TLS 透传。</td>
+            </tr>
+            <tr>
+              <td><strong>IPv6 直连 + DDNS</strong></td>
+              <td>域名 AAAA 指向家庭公网 IPv6，路由器放行单端口</td>
+              <td>是</td>
+              <td>极低（国内直连）</td>
+              <td class="stars">★★☆☆☆</td>
+              <td>免费且无第三方解密；但证书日志会暴露家庭 IPv6，无 DDoS 缓冲，强依赖路由器防火墙精度。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <strong>关于绕行与缓存的提示：</strong>Cloudflare 免费版在国内通常接入美西节点（如洛杉矶/圣何塞）。为保护隐私禁用 CDN 缓存后，除 WebRTC 直连影片外，网页和静态资源首次加载都会跨洋回源；对大体积相册等静态资源，可通过浏览器本地私有缓存（<code>Cache-Control: private, max-age=86400</code> + <code>ETag</code>）避免重复绕行。
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. 给 AI Agent 的参考搭建规范（Blueprint）</h2>
+      <p>将本方案交给朋友的 AI Agent 复刻时，建议按以下 4 组工程契约对齐细节：</p>
+      <div class="spec-grid">
+        <div class="spec-box">
+          <h3>① 前置环境对齐</h3>
+          <ul>
+            <li>确认宿主机 OS：macOS（<code>launchd</code> + <code>sandbox-exec</code>）或 Linux（<code>systemd</code> + <code>seccomp</code>）。</li>
+            <li>确认域名已托管 Cloudflare 及是否多子站共用隧道。</li>
+            <li>确认媒体源方式（SMB/NFS 挂载或 NAS 专用只读 CLI）。</li>
+            <li>确认家宽是否已开 Native IPv6，以及是否开通 TURN 中继。</li>
+          </ul>
+        </div>
+        <div class="spec-box">
+          <h3>② 隧道、证书与缓存契约</h3>
+          <ul>
+            <li>国内家宽务必指定 <code>cloudflared --protocol http2</code>，避免 QUIC 丢包断流。</li>
+            <li>用 ACME DNS-01 自动续签 Let's Encrypt 证书，实现回源端到端 HTTPS。</li>
+            <li>受保护内容必带 <code>Cloudflare-CDN-Cache-Control: no-store</code> 与 <code>CDN-Cache-Control: no-store</code>。</li>
+          </ul>
+        </div>
+        <div class="spec-box">
+          <h3>③ 双进程安全隔离基线</h3>
+          <ul>
+            <li>协调进程管 SQLite、密钥与调度，<strong>不监听 HTTP</strong>；私有目录权限 <code>0700</code> / 文件 <code>0600</code>。</li>
+            <li>Web 子进程仅听 <code>127.0.0.1</code>，套 OS 沙盒 + 运行时只读白名单，通过 IPC 鉴权。</li>
+            <li>禁止整目录静态托管；拒绝软硬链接；按清单校验 SHA-256；登录按来源 + 账号 + 全站限速（IPv6 按 <code>/64</code> 合并）。</li>
+          </ul>
+        </div>
+        <div class="spec-box">
+          <h3>④ WebRTC 转码与防超额</h3>
+          <ul>
+            <li>采用 WebRTC DataChannel + FFmpeg 实时转码（H.264/AAC fMP4 分片）喂给浏览器 MSE。</li>
+            <li>独立回环代理读片，FFmpeg 沙盒化且禁止访问宿主机普通文件。</li>
+            <li>限制并发路数、心跳超时释放、撤权实时断流。</li>
+            <li>若开 TURN，须签发限时临时凭据并加定时用量熔断（如 80% 告警 / 90% 停发）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>交付验收自测清单</h3>
+      <ul class="checklist">
+        <li>✅ <strong>匿名门禁测试</strong>：未登录请求所有业务页面、API 与媒体接口均返回登录页或 <code>401</code>。</li>
+        <li>✅ <strong>沙盒越权测试</strong>：确认 Web 子进程无法读取白名单外文件、无法写盘、无法发起主动外连。</li>
+        <li>✅ <strong>监听端口核对</strong>：宿主机无 <code>0.0.0.0</code> / <code>::</code> 业务监听端口，路由器无入站映射。</li>
+        <li>✅ <strong>回环播放回归</strong>：本机回环实测转码倍率 <code>&gt; 1.0x</code>，连续播放与拖动跳转不卡顿。</li>
+      </ul>
+    </section>
+
+    <footer>
+      零入站端口家庭自建服务网络架构蓝图 · 脱敏公开参考版
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('copyBtn');
+      const toast = document.getElementById('toast');
+      let cached = null;
+
+      async function getBlueprint() {
+        if (cached) return cached;
+        const res = await fetch('./blueprint.md');
+        if (!res.ok) throw new Error('fetch failed');
+        cached = await res.text();
+        return cached;
+      }
+
+      btn.addEventListener('click', async () => {
+        try {
+          const text = await getBlueprint();
+          await navigator.clipboard.writeText(text);
+          toast.textContent = '已复制完整 Markdown 蓝图，可直接粘贴给 AI Agent';
+          toast.classList.add('show');
+          setTimeout(() => toast.classList.remove('show'), 3200);
+        } catch (err) {
+          toast.textContent = '自动复制失败，请点右侧“查看原始 blueprint.md”手动复制';
+          toast.classList.add('show');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
